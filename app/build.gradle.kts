@@ -87,7 +87,7 @@ android {
         try {
             file(rootProject.file("local.properties")).inputStream()
                 .use { keystoreProperties.load(it) }.let {
-                    create("release") {
+                    getByName("release") {
                         storeFile = file(keystoreProperties.getProperty("RELEASE_STORE_FILE"))
                         storePassword = keystoreProperties.getProperty("RELEASE_STORE_PASSWORD")
                         keyAlias = keystoreProperties.getProperty("RELEASE_KEY_ALIAS")

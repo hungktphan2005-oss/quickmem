@@ -1,57 +1,36 @@
 package com.pwhs.quickmem.core.datastore
 
 import android.content.Context
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.pwhs.quickmem.utils.dataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import timber.log.Timber
+import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
 
-
-class TokenManager @Inject constructor(private val context: Context) {
-
+class TokenManager @Inject constructor(@ApplicationContext private val context: Context) {
     companion object {
-        val ACCESS_TOKEN = stringPreferencesKey("ACCESS_TOKEN")
-        val REFRESH_TOKEN = stringPreferencesKey("REFRESH_TOKEN")
+        val ACCESS_TOKEN_KEY = stringPreferencesKey("access_token")
+        val REFRESH_TOKEN_KEY = stringPreferencesKey("refresh_token")
     }
 
-    val accessToken: Flow<String?> = context.dataStore.data
-        .map { preferences ->
-            if (preferences[ACCESS_TOKEN] != null) {
-                "Bearer ${preferences[ACCESS_TOKEN]}"
-            } else {
-                null
-            }
-        }
+    // BYPASS: Luôn trả về token giả để qua được màn hình kiểm tra đăng nhập
+    val accessToken: Flow<String?> = flowOf("dummy_access_token_for_offline_mode")
+    val refreshToken: Flow<String?> = flowOf("dummy_refresh_token_for_offline_mode")
 
-    val refreshToken: Flow<String?> = context.dataStore.data
-        .map { preferences ->
-            if (preferences[REFRESH_TOKEN] != null) {
-                preferences[REFRESH_TOKEN]
-            } else {
-                null
-            }
-        }
-
+    // Các hàm rỗng để các ViewModel gọi tới không bị lỗi "Unresolved reference"
     suspend fun saveAccessToken(token: String) {
-        Timber.d("Saving access token: $token")
-        context.dataStore.edit { preferences ->
-            preferences[ACCESS_TOKEN] = token
-        }
+        // Không làm gì cả
     }
 
     suspend fun saveRefreshToken(token: String) {
-        context.dataStore.edit { preferences ->
-            preferences[REFRESH_TOKEN] = token
-        }
+        // Không làm gì cả
+    }
+
+    suspend fun saveTokens(accessToken: String, refreshToken: String) {
+        // Không làm gì cả
     }
 
     suspend fun clearTokens() {
-        context.dataStore.edit { preferences ->
-            preferences.clear()
-        }
+        // Không làm gì cả
     }
-
 }

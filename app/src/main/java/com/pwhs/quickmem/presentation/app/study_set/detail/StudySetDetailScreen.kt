@@ -87,7 +87,6 @@ fun StudySetDetailScreen(
     resultBakFlashCard: ResultRecipient<CreateFlashCardScreenDestination, Boolean>,
     resultEditStudySet: ResultRecipient<EditStudySetScreenDestination, Boolean>,
     resultEditFlashCard: ResultRecipient<EditFlashCardScreenDestination, Boolean>,
-    resultFlipFlashCard: ResultRecipient<FlipFlashCardScreenDestination, Boolean>,
     resultQuiz: ResultRecipient<LearnByQuizScreenDestination, Boolean>,
     resultWrite: ResultRecipient<LearnByWriteScreenDestination, Boolean>,
     resultTrueFalse: ResultRecipient<LearnByTrueFalseScreenDestination, Boolean>,
@@ -117,17 +116,6 @@ fun StudySetDetailScreen(
     }
 
     resultEditFlashCard.onNavResult { result ->
-        when (result) {
-            is NavResult.Canceled -> {}
-            is NavResult.Value -> {
-                if (result.value) {
-                    viewModel.onEvent(StudySetDetailUiAction.Refresh)
-                }
-            }
-        }
-    }
-
-    resultFlipFlashCard.onNavResult { result ->
         when (result) {
             is NavResult.Canceled -> {}
             is NavResult.Value -> {

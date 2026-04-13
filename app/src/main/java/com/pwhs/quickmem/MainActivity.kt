@@ -1,108 +1,53 @@
 package com.pwhs.quickmem
 
-import android.annotation.SuppressLint
-import android.content.pm.ActivityInfo
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.pwhs.quickmem.core.datastore.AppManager
 import com.pwhs.quickmem.core.datastore.TokenManager
-import com.pwhs.quickmem.presentation.StandardScaffold
-import com.pwhs.quickmem.ui.theme.QuickMemTheme
-import com.pwhs.quickmem.utils.launchInAppReview
-import com.ramcosta.composedestinations.DestinationsNavHost
-import com.ramcosta.composedestinations.generated.NavGraphs
-import com.ramcosta.composedestinations.generated.destinations.HomeScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.LibraryScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.ProfileScreenDestination
-import com.ramcosta.composedestinations.generated.destinations.WelcomeScreenDestination
-import com.ramcosta.composedestinations.rememberNavHostEngine
-import dagger.hilt.android.AndroidEntryPoint
+import com.pwhs.quickmem.domain.repository.AuthRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@AndroidEntryPoint
-class MainActivity : ComponentActivity() {
-    @Inject
-    lateinit var tokenManager: TokenManager
+@HiltViewModel
+class SplashViewModel @Inject constructor(
+    private val appManager: AppManager,
+    private val tokenManager: TokenManager,
+    private val authRepository: AuthRepository,
+    application: Application,
+) : AndroidViewModel(application) {
 
-    @Inject
-    lateinit var appManager: AppManager
+    private val _uiEvent = Channel<SplashUiEvent>(Channel.BUFFERED)
+    val uiEvent = _uiEvent.receiveAsFlow()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            val context = LocalContext.current
-            QuickMemTheme(
-                darkTheme = false,
-                dynamicColor = false
-            ) {
-                val navController = rememberNavController()
-                val navHostEngine = rememberNavHostEngine(
-                    navHostContentAlignment = Alignment.TopCenter,
-                )
+    private val _isInternetAvailable = MutableStateFlow(true)
+    val isInternetAvailable get() = _isInternetAvailable.asStateFlow()
 
-                val newBackStackEntry by navController.currentBackStackEntryAsState()
-                val route = newBackStackEntry?.destination?.route
-                // check token valid when user already logged in
-                val token = tokenManager.accessToken.collectAsState(initial = null)
-                val isLogged = appManager.isLoggedIn.collectAsState(initial = false)
-                val postLoginOpenCount = appManager.postLoginOpenCount.collectAsState(initial = 0)
-                val reviewPromptShown = appManager.reviewPromptShown.collectAsState(initial = false)
-                val scope = rememberCoroutineScope()
-                LaunchedEffect(key1 = token.value, key2 = isLogged.value) {
-                    if (isLogged.value && token.value == null) {
-                        appManager.clearAllData()
-                        navController.navigate(WelcomeScreenDestination) {
-                            popUpTo(NavGraphs.root) {
-                                saveState = false
-                            }
-                            launchSingleTop = true
-                            restoreState = false
-                        }
-                    }
-                }
-                LaunchedEffect(key1 = true) {
-                    appManager.incrementPostLoginOpenCount()
-                }
-                LaunchedEffect(key1 = postLoginOpenCount.value, key2 = reviewPromptShown.value) {
-                    if (postLoginOpenCount.value == 2 && !reviewPromptShown.value) {
-                        context.launchInAppReview { success ->
-                            // Mark as shown regardless of success to avoid nagging
-                            scope.launch {
-                                appManager.setReviewPromptShown(true)
-                            }
-                        }
-                    }
-                }
-                StandardScaffold(
-                    navController = navController,
-                    showBottomBar = route in listOf(
-                        HomeScreenDestination.route,
-                        LibraryScreenDestination.route,
-                        ProfileScreenDestination.route,
-                    ),
-                    content = {
-                        DestinationsNavHost(
-                            navGraph = NavGraphs.root,
-                            navController = navController,
-                            engine = navHostEngine,
-                        )
-                    }
-                )
-            }
+    init {
+        viewModelScope.launch {
+            // Nạp dữ liệu giả vào AppManager để các màn hình không bị crash do thiếu UserID
+            appManager.saveIsLoggedIn(true)
+            appManager.saveUserId("offline_mock_user_id")
+            appManager.saveUserName("Học Viên")
+            appManager.saveUserEmail("offline@quickmem.app")
+            appManager.saveUserFullName("Người dùng Offline")
+            appManager.saveUserAvatar("")
+            appManager.saveUserCoins(999)
+
+            delay(1000) // Đợi 1 giây rồi vào màn hình chính
+            _uiEvent.send(SplashUiEvent.IsLoggedIn)
         }
-        @SuppressLint("SourceLockedOrientationActivity")
-        this.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            _uiEvent.send(SplashUiEvent.IsLoggedIn)
+        }
     }
 }

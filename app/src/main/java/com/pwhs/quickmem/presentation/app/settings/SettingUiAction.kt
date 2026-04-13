@@ -1,23 +1,13 @@
 package com.pwhs.quickmem.presentation.app.settings
 
-import com.pwhs.quickmem.domain.model.auth.AuthSocialGoogleRequestModel
-
 sealed class SettingUiAction {
-    data object Logout : SettingUiAction()
-    data object Refresh : SettingUiAction()
+    object Logout : SettingUiAction()
+    data class OnChangeType(val type: SettingChangeValueEnum) : SettingUiAction()
+    object OnSubmitClick : SettingUiAction()
     data class OnChangePassword(val password: String) : SettingUiAction()
-    data object OnSubmitClick : SettingUiAction()
-    data class OnChangeCanChangeInfo(val canChangeInfo: Boolean) : SettingUiAction()
-    data class OnChangeType(val changeType: SettingChangeValueEnum) : SettingUiAction()
-    data class OnChangePushNotifications(val isPushNotificationsEnabled: Boolean) :
-        SettingUiAction()
-
-    data class OnChangeAppPushNotifications(val isAppPushNotificationsEnabled: Boolean) :
-        SettingUiAction()
-
-    data class OnChangeStudyAlarm(val isStudyAlarmEnabled: Boolean) : SettingUiAction()
-    data class OnChangeTimeStudyAlarm(val timeStudyAlarm: String) : SettingUiAction()
-    data class OnChangeIsPlaySound(val isPlaySound: Boolean) : SettingUiAction()
-    data class OnVerifyWithGoogle(val authSocialGoogleRequestModel: AuthSocialGoogleRequestModel) :
-        SettingUiAction()
+    data class OnChangePushNotifications(val isChecked: Boolean) : SettingUiAction()
+    data class OnChangeAppPushNotifications(val isChecked: Boolean) : SettingUiAction()
+    data class OnChangeIsPlaySound(val isChecked: Boolean) : SettingUiAction()
+    data class OnVerifyWithGoogle(val data: Any? = null) : SettingUiAction() // Tham số tạm để fix lỗi
+    object Refresh : SettingUiAction()
 }

@@ -60,12 +60,9 @@ import com.pwhs.quickmem.presentation.app.settings.component.SettingTitleSection
 import com.pwhs.quickmem.presentation.app.settings.component.SettingValidatePasswordBottomSheet
 import com.pwhs.quickmem.presentation.components.LoadingOverlay
 import com.pwhs.quickmem.presentation.components.QuickMemAlertDialog
-import com.pwhs.quickmem.presentation.components.QuickmemTimePicker
 import com.pwhs.quickmem.ui.theme.QuickMemTheme
 import com.pwhs.quickmem.utils.getLanguageCode
 import com.pwhs.quickmem.utils.isFollowSystem
-import com.pwhs.quickmem.utils.toFormattedString
-import com.pwhs.quickmem.utils.toTimePickerState
 import com.pwhs.quickmem.utils.upperCaseFirstLetter
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -155,6 +152,7 @@ fun SettingsScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val languageCode = if (context.isFollowSystem()) FOLLOW_SYSTEM else context.getLanguageCode()
+
     LaunchedEffect(key1 = true) {
         viewModel.uiEvent.collect { event ->
             when (event) {
@@ -167,34 +165,17 @@ fun SettingsScreen(
                         restoreState = false
                     }
                 }
-
                 is SettingUiEvent.NavigateToChangeEmail -> {
-                    navigator.navigate(
-                        UpdateEmailSettingScreenDestination(
-                            email = uiState.email
-                        )
-                    )
+                    navigator.navigate(UpdateEmailSettingScreenDestination(email = uiState.email))
                 }
-
                 is SettingUiEvent.NavigateToChangeFullName -> {
-                    navigator.navigate(
-                        UpdateFullNameSettingScreenDestination(
-                            fullName = uiState.fullName
-                        )
-                    )
+                    navigator.navigate(UpdateFullNameSettingScreenDestination(fullName = uiState.fullName))
                 }
-
                 is SettingUiEvent.NavigateToChangeUsername -> {
-                    navigator.navigate(
-                        UpdateUsernameSettingScreenDestination(
-                            username = uiState.username
-                        )
-                    )
+                    navigator.navigate(UpdateUsernameSettingScreenDestination(username = uiState.username))
                 }
-
                 is SettingUiEvent.ShowError -> {
-                    Toast.makeText(context, context.getString(event.error), Toast.LENGTH_SHORT)
-                        .show()
+                    Toast.makeText(context, context.getString(event.error), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -275,14 +256,6 @@ fun SettingsScreen(
             }
         },
         customerInfo = uiState.customerInfo,
-        timeStudySchedule = uiState.timeStudyAlarm,
-        enabledStudySchedule = uiState.isStudyAlarmEnabled,
-        onChangeStudyAlarm = {
-            viewModel.onEvent(SettingUiAction.OnChangeStudyAlarm(it))
-        },
-        onChangeTimeStudyAlarm = {
-            viewModel.onEvent(SettingUiAction.OnChangeTimeStudyAlarm(it))
-        },
         isPlaySound = uiState.isPlaySound,
         onChangeIsPlaySound = {
             viewModel.onEvent(SettingUiAction.OnChangeIsPlaySound(it))
@@ -321,10 +294,6 @@ fun Setting(
     onNavigateToHelpCenter: () -> Unit = {},
     onLogout: () -> Unit = {},
     customerInfo: CustomerInfo? = null,
-    enabledStudySchedule: Boolean = false,
-    timeStudySchedule: String = "",
-    onChangeStudyAlarm: (Boolean) -> Unit = {},
-    onChangeTimeStudyAlarm: (String) -> Unit = {},
     isPlaySound: Boolean = false,
     onChangeIsPlaySound: (Boolean) -> Unit = {},
     userLoginProviders: List<String> = emptyList(),
@@ -353,13 +322,7 @@ fun Setting(
     var showDialog by remember {
         mutableStateOf(false)
     }
-    var showDialogSchedule by remember {
-        mutableStateOf(false)
-    }
     val context = LocalContext.current
-    var showTimePicker by remember {
-        mutableStateOf(false)
-    }
 
     Scaffold(
         modifier = modifier,
@@ -515,62 +478,6 @@ fun Setting(
                     }
                 }
                 item {
-                    SettingTitleSection(title = stringResource(R.string.txt_scheduled_notifications))
-                    SettingCard {
-                        Column(
-                            modifier = Modifier
-                                .padding(if (enabledStudySchedule) 16.dp else 0.dp)
-                                .padding(horizontal = if (enabledStudySchedule) 0.dp else 16.dp)
-                        ) {
-                            SettingSwitch(
-                                title = stringResource(R.string.txt_study_reminders),
-                                value = enabledStudySchedule,
-                                onChangeValue = {
-                                    if (isPushNotificationsEnabled) {
-                                        onChangeStudyAlarm(it)
-                                    } else {
-                                        showDialogSchedule = true
-                                    }
-                                }
-                            )
-                            if (enabledStudySchedule) {
-                                HorizontalDivider()
-                                SettingItem(
-                                    title = stringResource(R.string.txt_every_day_at),
-                                    leadingText = timeStudySchedule,
-                                    onClick = {
-                                        showTimePicker = true
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-//                item {
-//                    SettingTitleSection(title = stringResource(R.string.txt_offline_studying))
-//                    SettingCard {
-//                        Column(
-//                            modifier = Modifier.padding(16.dp)
-//                        ) {
-//                            SettingSwitch(
-//                                title = stringResource(R.string.txt_save_study_sets_for_offline_studying),
-//                                subtitle = stringResource(R.string.txt_your_8_most_recently_studied_sets_will_be_saved_for_offline_studying),
-//                                value = true,
-//                                onChangeValue = {
-//                                    // TODO(): Implement this feature
-//                                }
-//                            )
-//                            HorizontalDivider()
-//                            SettingItem(
-//                                title = stringResource(R.string.txt_manage_storage),
-//                                onClick = {
-//                                    onNavigateToManageStorage()
-//                                }
-//                            )
-//                        }
-//                    }
-//                }
-                item {
                     SettingTitleSection(title = stringResource(R.string.txt_preferences))
                     SettingCard {
                         Column(
@@ -597,9 +504,6 @@ fun Setting(
                                     } else {
                                         onEnablePushNotifications(it)
                                         onNotificationEnabled(it)
-                                        if (!it) {
-                                            onChangeStudyAlarm(false)
-                                        }
                                     }
                                 },
                                 value = isPushNotificationsEnabled && isAppPushNotificationsEnabled
@@ -752,36 +656,6 @@ fun Setting(
                     confirmButtonTitle = stringResource(R.string.txt_open_settings),
                     dismissButtonTitle = stringResource(R.string.txt_cancel),
                     buttonColor = colorScheme.primary
-                )
-            }
-            if (showDialogSchedule) {
-                QuickMemAlertDialog(
-                    onDismissRequest = { showDialogSchedule = false },
-                    onConfirm = {
-                        showDialogSchedule = false
-                        onEnablePushNotifications(true)
-                        onChangeStudyAlarm(true)
-                    },
-                    title = stringResource(R.string.txt_turn_on_notifications_to_receive_study_reminders),
-                    text = stringResource(R.string.txt_you_need_to_enable_notifications_in_the_app_settings_to_receive_study_reminders),
-                    confirmButtonTitle = stringResource(R.string.txt_turn_on_notifications),
-                    dismissButtonTitle = stringResource(R.string.txt_not_now),
-                    buttonColor = colorScheme.primary
-                )
-            }
-            if (showTimePicker) {
-                val timePickerState = timeStudySchedule.toTimePickerState()
-                QuickmemTimePicker(
-                    onConfirm = {
-                        onChangeTimeStudyAlarm(
-                            it.toFormattedString()
-                        )
-                        showTimePicker = false
-                    },
-                    onDismiss = {
-                        showTimePicker = false
-                    },
-                    timePickerState = timePickerState
                 )
             }
         }
