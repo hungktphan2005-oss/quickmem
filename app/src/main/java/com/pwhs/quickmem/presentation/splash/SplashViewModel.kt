@@ -30,9 +30,17 @@ class SplashViewModel @Inject constructor(
     val isInternetAvailable get() = _isInternetAvailable.asStateFlow()
 
     init {
-        // BYPASS: Bỏ qua kiểm tra mạng và API, đưa thẳng vào app sau 2 giây
         viewModelScope.launch {
-            delay(2000)
+            // Nạp dữ liệu giả vào AppManager để các màn hình không bị crash do thiếu UserID
+            appManager.saveIsLoggedIn(true)
+            appManager.saveUserId("offline_mock_user_id")
+            appManager.saveUserName("Học Viên")
+            appManager.saveUserEmail("offline@quickmem.app")
+            appManager.saveUserFullName("Người dùng Offline")
+            appManager.saveUserAvatar("")
+            appManager.saveUserCoins(999)
+
+            delay(1000) // Đợi 1 giây rồi vào màn hình chính
             _uiEvent.send(SplashUiEvent.IsLoggedIn)
         }
     }
